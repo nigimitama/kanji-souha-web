@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>漢字走破</title>
+<meta name="description" content="迫ってくる漢字の標識を、読みを打って突破するドライブゲーム。小学校から難読、地名まで。ブラウザで無料で遊べます。">
+<meta property="og:title" content="漢字走破">
+<meta property="og:description" content="迫ってくる漢字の標識を、読みを打って突破するドライブゲーム。ブラウザで無料で遊べます。">
+<meta property="og:type" content="website">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:light;--sign:#0b4ea2;--deep:#07376f;--ink:#12202e;--paper:#fff;--go:#ffd21f;--stop:#d7281d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--deep);color:var(--ink);font:500 16px/1.6 "Noto Sans JP","Hiragino Sans","Yu Gothic UI",sans-serif;overflow:hidden}
+body{--kb:0px;--kr:0px}
+#view{position:fixed;left:0;top:0;width:calc(100% - var(--kr));height:calc(100% - var(--kb));display:block}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font:inherit;font-weight:700;color:inherit;cursor:pointer;min-height:44px;border:0}
+button:focus-visible{outline:4px solid var(--go);outline-offset:3px}
+h1,h2,p{margin:0}
+.screen{position:fixed;inset:0;overflow:auto;display:grid;padding:20px 16px}
+[hidden]{display:none!important}
+.sign{background:var(--sign);color:#fff;border-radius:18px;box-shadow:inset 0 0 0 5px var(--sign),inset 0 0 0 9px #fff,0 14px 0 #0003;padding:28px}
+.main{background:var(--go);color:var(--ink);border-radius:12px;padding:10px 28px;font-size:19px}
+.ico{width:1.3em;height:1.3em;margin-right:.45em;vertical-align:-.28em;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.ico .fill{fill:currentColor}
+#drive{display:flex;align-items:center;justify-content:center;gap:12px;font-size:22px}#drive .ico{width:34px;height:34px;margin:0}#drive span{display:grid;line-height:1.15;text-align:center}#drive small{font-size:12px;letter-spacing:.14em}
+.main:hover{background:#ffe166}
+.sub{background:#fff;color:var(--deep);border-radius:12px;padding:8px 18px}
+.sub:hover{background:#dcebfb}
+
+#menu{align-content:safe center;justify-content:center}
+#menu .sign{width:min(860px,calc(100vw - 32px));display:grid;gap:18px}
+#menu h1{font-size:clamp(40px,8vw,68px);font-weight:900;line-height:1.05}
+#menu .lead{font-size:17px}
+fieldset{border:0;margin:0;padding:0}
+legend{font-weight:700;padding:0;margin-bottom:8px}
+.opts{display:grid;gap:10px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.opts button{background:#fff;color:var(--deep);border-radius:12px;padding:10px 8px;line-height:1.35}
+.opts b{display:block;font-size:20px;font-weight:900}
+.opts small{font-size:13px;font-weight:500;display:block}
+.opts button[aria-pressed=true]{background:var(--go);color:var(--ink)}
+#speed button{padding:8px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+
+#map{background:#8fd0e6;grid-template-columns:minmax(0,1fr) 330px;gap:20px;align-items:center}
+#jp{width:100%;height:calc(100dvh - 40px);display:block}
+#jp .land{fill:#f7f1dc;stroke:#fff;stroke-width:3}
+#jp .way{fill:none;stroke:#fff;stroke-width:14;stroke-linecap:round;stroke-linejoin:round}
+#level .p{grid-column:1/-1}#jp .inset{fill:#ffffff40;stroke:#fff;stroke-width:3}#jp .done{fill:none;stroke:var(--stop);stroke-width:8;stroke-linecap:round}
+#jp g[role=button]{cursor:pointer}
+#jp g[role=button]:focus-visible{outline:none}
+#jp g[role=button]:focus-visible rect{stroke:var(--go)}
+#jp rect{fill:var(--sign);stroke:#fff;stroke-width:4}
+#jp text{fill:#fff;font-weight:700;font-size:26px}
+#jp rect.hit{fill:transparent!important;stroke:none!important}
+#jp .locked rect{fill:#8296a8}#jp .on rect{fill:var(--go)}#jp .on text{fill:var(--ink)}
+#map .sign{display:grid;gap:14px;padding:26px}
+#map h2{font-size:32px;line-height:1.1;font-weight:900}
+#map .note{font-size:14px}
+
+#hud{position:fixed;inset:0 var(--kr) var(--kb) 0;pointer-events:none;color:#fff;font-weight:700}
+#hud button{pointer-events:auto}
+#top{position:absolute;inset:12px 16px auto;display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.plate{background:var(--sign);border-radius:10px;box-shadow:inset 0 0 0 2px var(--sign),inset 0 0 0 4px #fff;padding:9px 16px;line-height:1.35;font-variant-numeric:tabular-nums}
+.plate b{font-size:20px;font-weight:900}
+#tires{display:inline-flex;gap:4px;vertical-align:-3px;margin-left:6px}
+#tires i{width:18px;height:18px;border-radius:50%;background:#fff;border:5px solid #12202e;box-shadow:0 0 0 1px #fff}
+#tires i.off{opacity:.28}
+#nav{position:absolute;left:50%;bottom:max(16px,2.5vh);transform:translateX(-50%);width:min(560px,calc(100% - 32px));text-align:center}
+#answer{background:#f4fbff;color:var(--ink);border-radius:12px;height:64px;font-size:32px;font-weight:700;line-height:64px;border:4px solid #0d1722;white-space:nowrap;overflow:hidden}
+#answer span{color:#6f8294}
+#answer::after{content:"";display:inline-block;width:3px;height:30px;background:var(--stop);vertical-align:-4px;margin-left:3px;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+#keys{display:flex;justify-content:center;gap:10px;margin-top:8px}
+#keys button{background:#0d1722;color:#fff;border-radius:10px;padding:6px 16px;font-size:15px}
+#time{height:10px;border-radius:5px;background:#0d1722;margin-bottom:8px;overflow:hidden;padding:2px}
+#time i{display:block;height:100%;border-radius:3px;background:var(--go);transform-origin:left}
+#say{position:absolute;left:50%;top:17%;transform:translateX(-50%);width:min(620px,calc(100% - 32px));text-align:center}
+#say>div{display:inline-block;background:#fff;color:var(--ink);border-radius:14px;padding:12px 26px;box-shadow:0 8px 0 #0003;max-width:100%}
+#say.bad>div{background:var(--stop);color:#fff}
+#say b{font-size:30px;font-weight:900;display:block;line-height:1.3}
+#say.big b{font-size:clamp(34px,7vw,56px)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+#pause{background:#07376fcc;place-content:safe center}
+#pause .sign{display:grid;gap:14px;text-align:center;width:min(420px,calc(100vw - 32px))}
+#pause h2,#result h2{font-size:clamp(32px,6vw,48px);line-height:1.05;font-weight:900}
+#result{align-content:start;justify-content:center;background:#07376fb3}
+#result .sign{width:min(900px,calc(100vw - 32px));display:grid;gap:18px}
+#result ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#result li{background:#fff;color:var(--ink);border-radius:10px;padding:8px 14px;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;align-items:baseline}
+#result li b{font-size:22px;font-weight:900}
+#result li small{grid-column:1/-1;font-size:14px;line-height:1.5}
+#result li.miss{background:#ffe3df}
+#result li.miss span::after{content:"読めなかった";font-size:13px;background:var(--stop);color:#fff;border-radius:6px;padding:1px 8px;margin-left:10px;white-space:nowrap}
+#result li.back span::after{content:"再挑戦で読めた";font-size:13px;background:#1d7a46;color:#fff;border-radius:6px;padding:1px 8px;margin-left:10px;white-space:nowrap}
+#weak{font-weight:500;font-size:14px;margin-left:6px}
+button:disabled{opacity:.5;cursor:default}
+#book{justify-content:center;align-content:start;background:#07376fb3}
+#book .sign{width:min(1100px,calc(100vw - 32px));display:grid;gap:14px;padding-bottom:0}
+#book h2{font-size:clamp(30px,5vw,44px);line-height:1.1;font-weight:900}
+.head{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:flex-start}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{background:#ffffff26;color:#fff;border-radius:22px;padding:6px 16px;font-size:15px}
+.chips button:hover{background:#ffffff40}
+.chips button[aria-pressed=true]{background:#fff;color:var(--deep)}
+#bList{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:8px}
+#bList button{width:100%;height:100%;text-align:left;background:#fff;color:var(--ink);border-radius:10px;padding:8px 14px;display:grid;grid-template-columns:22px auto minmax(0,1fr) auto;gap:0 10px;align-items:center;align-content:start;font-weight:500}
+#bList i{width:22px;height:22px;border:2px solid #6f8294;border-radius:6px;background:#fff}
+#bList [aria-pressed=true]{box-shadow:0 0 0 4px var(--go)}
+#bList [aria-pressed=true] i{background:var(--go) linear-gradient(#12202e,#12202e) center/10px 10px no-repeat;border-color:var(--ink)}
+#bList b{font-size:22px;font-weight:900;white-space:nowrap}
+#bList em{font-style:normal;font-size:13px;font-weight:700;color:#fff;background:#4a6076;border-radius:6px;padding:1px 8px;white-space:nowrap}
+#bList .miss em{background:var(--stop)}#bList .back em{background:#1d7a46}
+#bList small{grid-column:2/-1;font-size:14px;line-height:1.5}
+#bar{position:sticky;bottom:-20px;margin:0 -19px;padding:14px 19px 26px;background:var(--deep);border-radius:0 0 10px 10px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#bCount{flex:1 1 200px;font-weight:700}
+#score{font-size:18px;font-variant-numeric:tabular-nums}
+#sound{position:fixed;right:16px;bottom:16px;z-index:2;background:#0d1722;color:#fff;border-radius:10px;padding:6px 14px;font-size:14px}
+details{font-size:14px}summary{cursor:pointer;min-height:28px}details a{color:#fff}
+@media(max-width:820px) and (orientation:portrait){#map{grid-template-columns:minmax(0,1fr);align-content:start}#jp{height:min(58dvh,92vw)}#map:not([hidden])~#sound{inset:16px auto auto 16px}}
+@media(max-width:600px){#bar .sub{padding:6px 12px;font-size:14px}#bar .main{width:100%}#bCount{flex-basis:100%}.opts{grid-template-columns:repeat(2,minmax(0,1fr))}.sign{padding:22px 20px}#menu{align-content:start}#menu .sign{margin-bottom:60px;gap:14px}#result ul{grid-template-columns:minmax(0,1fr)}}
+#pad{position:fixed;left:0;right:0;bottom:0;background:#0d1722;padding:6px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;display:grid;gap:5px}
+#pad button{touch-action:none;background:#f4fbff;color:var(--ink);border-radius:9px;font-size:22px;font-weight:700;line-height:1;padding:0;min-height:0;position:relative}
+#pad button.down,#pad button:active{background:var(--go)!important}
+#pad .act{background:#33475a;color:#fff;font-size:14px}#pad .act small{display:block;font-size:13px;margin-top:4px;font-weight:500}
+#pad .ok{background:var(--go);color:var(--ink);font-size:20px}
+#pad svg{width:28px;height:20px;fill:none;stroke:#fff;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;vertical-align:middle}
+#pad [data-m]{background:#cfe3f7}#pad .mark{background:#cfe3f7}#pad [data-m] .d1,#pad [data-m] .d3{font-size:26px;font-weight:900;color:var(--ink);margin-top:.3em}#pad [data-m] .d1{margin-left:.1em}#pad [data-m] .d3{margin-right:-.35em}#pad [data-m] .d0{font-size:19px}#pad .mark[data-a=dak],#pad .mark[data-a=han]{font-size:30px;padding:.5em 0 0 .5em}
+#pad.flick{grid-template:repeat(4,54px)/1fr 1.35fr 1.35fr 1.35fr 1fr;padding-inline:max(6px,calc(50% - 280px))}
+#pad.flick .pass{grid-area:1/1}#pad.flick .swap{grid-area:2/1}#pad.flick .stop{grid-area:3/1/5/2}#pad.flick .del{grid-area:1/5/3/6}#pad.flick .ok{grid-area:3/5/5/6}
+#pad .k0{grid-area:1/2}#pad .k1{grid-area:1/3}#pad .k2{grid-area:1/4}#pad .k3{grid-area:2/2}#pad .k4{grid-area:2/3}#pad .k5{grid-area:2/4}#pad .k6{grid-area:3/2}#pad .k7{grid-area:3/3}#pad .k8{grid-area:3/4}#pad .k9{grid-area:4/2}#pad .k10{grid-area:4/3}#pad .k11{grid-area:4/4}
+#pad .d1,#pad .d2,#pad .d3,#pad .d4{position:absolute;font-size:13px;font-weight:500;color:#4a6076}
+#pad .d1{left:9px;top:50%;translate:0 -50%}#pad .d3{right:9px;top:50%;translate:0 -50%}#pad .d2{top:4px;left:50%;translate:-50%}#pad .d4{bottom:4px;left:50%;translate:-50%}
+#pad.table{grid-template:auto 46px/1fr 1.3fr 1fr 1fr 1.8fr;padding-inline:max(6px,calc(50% - 330px))}
+#pad.table>div{grid-column:1/-1;display:grid;grid-template:repeat(5,42px)/repeat(10,minmax(0,1fr));gap:4px 3px}
+#pad.table>div button{font-size:20px;border-radius:7px}#pad.table .act small{margin-top:3px}
+#bubble{position:fixed;translate:-50% -100%;width:64px;height:64px;border-radius:14px;background:var(--go);color:var(--ink);font-size:36px;font-weight:900;line-height:64px;text-align:center;pointer-events:none;box-shadow:0 4px 0 #0005}
+.padded #keys{display:none}.padded #nav{bottom:8px}.padded #answer{height:52px;line-height:46px;font-size:27px}
+.padded #top{inset:8px 8px auto}.padded .plate{padding:7px 13px;font-size:14px}.padded .plate b{font-size:17px}
+.padded #say b{font-size:23px}.padded #say.big b{font-size:34px}.padded #say>div{padding:8px 18px;font-size:14px}
+@media(orientation:landscape) and (max-height:520px){
+#pad{left:auto;top:0;width:min(46vw,380px);align-content:stretch}
+#pad.flick{grid-template-rows:repeat(4,minmax(0,1fr));padding:6px}#pad.table{grid-template-rows:minmax(0,1fr) 40px;padding:6px}#pad.table>div{grid-template-rows:repeat(5,minmax(0,1fr))}
+#map{grid-template-columns:minmax(0,1fr) 270px;padding:12px}#jp{height:calc(100dvh - 24px)}#map .sign{padding:20px;gap:10px}#map h2{font-size:26px}
+#menu .sign{margin-bottom:56px;gap:12px;padding:22px}#menu h1{font-size:36px}.padded #say{top:4%}#sound{inset:30px 34px auto auto}}
+@media(prefers-reduced-motion:reduce){#answer::after{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="view" aria-hidden="true"></canvas>
+
+<main id="menu" class="screen"><div class="sign">
+  <h1>漢字走破</h1>
+  <p class="lead">迫ってくる漢字の標識を、読みを打って突破するドライブゲーム。</p>
+  <fieldset><legend>出題する漢字</legend><div class="opts" id="level"></div></fieldset>
+  <fieldset><legend>1問の制限時間</legend><div class="opts" id="speed"></div></fieldset>
+  <div class="row"><button class="main" id="go" data-icon="map">地図へ進む</button><button class="sub" id="openBook" data-icon="book">出会った漢字 <small id="weak"></small></button></div>
+  <details><summary>このゲームについて</summary>読みモードの試作版です。進行はこのブラウザに保存されます。読みの照合に<a href="https://www.edrdg.org/">JMdict(EDRDG)</a>を<a href="https://www.edrdg.org/edrdg/license.html">CC BY-SA 4.0</a>のもとで使っています。地図の輪郭はNatural Earthです。</details>
+</div></main>
+
+<section id="map" class="screen" hidden>
+  <svg id="jp" viewBox="-30 -10 800 800" role="group" aria-label="日本の9ステージ"></svg>
+  <div class="sign">
+    <h2 id="mTitle"></h2><p id="mText"></p>
+    <button class="main" id="drive" data-icon="play" aria-label="走る"><span>走る<small>START</small></span></button>
+    <button class="sub" id="toMenu" data-icon="back">難易度を変える</button>
+  </div>
+</section>
+
+<section id="book" class="screen" hidden><div class="sign">
+  <div class="head"><div><h2>出会った漢字</h2><p id="bLead"></p></div><button class="sub" id="bBack" data-icon="back">トップへ戻る</button></div>
+  <div class="chips" id="bKind" role="group" aria-label="読めたかどうかで絞り込む"></div>
+  <div class="chips" id="bLevel" role="group" aria-label="難易度で絞り込む"></div>
+  <p id="bNone"></p><ul id="bList"></ul>
+  <div id="bar"><p id="bCount" role="status"></p><button class="sub" id="bMiss">読めなかった漢字を選ぶ</button><button class="sub" id="bClear">選択を外す</button><button class="main" id="bRun" data-icon="play">復習コースを走る</button></div>
+</div></section>
+
+<section id="hud" hidden>
+  <div id="top"><div class="plate"><span id="hStage"></span><br><b id="hCount"></b></div><div class="plate"><span id="hLife">耐久<span id="tires"></span><br></span><span id="hSpeed"></span></div></div>
+  <div id="say" role="status"></div>
+  <p class="sr" id="word" aria-live="polite"></p>
+  <div id="nav"><div id="time"><i></i></div><div id="answer" aria-label="入力中の読み"></div>
+  <div id="keys"><button id="pass"></button><button id="stop">一時停止 Esc</button></div></div>
+</section>
+<div id="pad" role="group" aria-label="かなキーボード" hidden></div><div id="bubble" aria-hidden="true" hidden></div>
+
+<section id="pause" class="screen" hidden><div class="sign"><h2>一時停止中</h2><button class="main" id="resume" data-icon="play">走行に戻る</button><button class="sub" id="quit">地図に戻る</button></div></section>
+
+<section id="result" class="screen" hidden><div class="sign"><h2 id="rTitle"></h2><p id="score"></p><div class="row" id="rBtns"></div><ul id="rList"></ul></div></section>
+<button id="sound"></button>
+
+<script src="words.js"></script>
+<script src="places.js"></script>
+<script src="map.js"></script>
+<script src="romaji.js"></script>
+<script src="art.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
