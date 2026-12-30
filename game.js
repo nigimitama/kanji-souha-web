@@ -273,11 +273,19 @@ function fitPad() {
 }
 // ボタンのアイコン
 const ico = d => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
-const ICON = {map: ico('<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/>'), back: ico('<path d="M9 5L4 10l5 5M4 10h10a5 5 0 0 1 0 10h-4"/>'), play: ico('<path class="fill" d="M6 3.500v17L20.500 12z"/>'),
+const ICON = {map: ico('<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/>'), back: ico('<path d="M9 5L4 10l5 5M4 10h10a5 5 0 0 1 0 10h-4"/>'), pause: ico('<path class="fill" d="M7 4.500h3v15H7zM14 4.500h3v15h-3z"/>'), play: ico('<path class="fill" d="M6 3.500v17L20.500 12z"/>'),
   next: ico('<path d="M4 12h15M13 6l6 6-6 6"/>'), again: ico('<path d="M19.500 12a7.500 7.500 0 1 1-2.200-5.300L20 9.400M20 4v5.400h-5.400"/>'), book: ico('<path d="M12 6.500C10 4.800 7 4.200 3 4.500v14c4-.300 7 .300 9 2 2-1.700 5-2.300 9-2v-14c-4-.300-7 .300-9 2zM12 6.500v14"/>')};
 document.querySelectorAll('[data-icon]').forEach(b => b.insertAdjacentHTML('afterbegin', ICON[b.dataset.icon]));
 let run = null, mode = 'menu', pick = 0, last = 0;
-const show = m => { mode = m; for (const id of ['menu', 'map', 'result', 'pause', 'book']) $(id).hidden = id !== m; $('hud').hidden = m !== 'play' && m !== 'pause'; fitPad(); $('sound').hidden = m === 'play' || m === 'pause' || m === 'book'; };
+const show = m => { mode = m; for (const id of ['menu', 'map', 'result', 'pause', 'book']) $(id).hidden = id !== m; $('hud').hidden = m !== 'play' && m !== 'pause'; fitPad(); $('sound').hidden = m === 'play' || m === 'pause' || m === 'book'; guard(); };
+// ブラウザの「戻る」でページを離れず、1つ前の画面に戻す。トップで押したときだけページを離れる
+let guarded = false;
+const guard = () => { if (mode !== 'menu' && !guarded) { try { history.pushState({soha: 1}, ''); guarded = true; } catch {} } };
+addEventListener('popstate', () => {
+  if (!guarded) return;
+  guarded = false;
+  if (mode === 'menu') history.back(); else if (mode === 'play') halt(); else if (mode === 'pause') leave(); else if (mode === 'result') $('rBtns').querySelector('[data-go=map],[data-go=book]').click(); else menu();
+});
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const missed = q => !!save.miss[q.word];
 
@@ -292,7 +300,9 @@ async function start(stage, course) {
   wake(); if (!course) pick = stage;
   scene = STAGES[course ? Math.floor(Math.random() * STAGES.length) : stage];
   run = {stage, review: !!course, deck: course || deck(stage), i: -1, lives: course ? Infinity : LIVES, pass: course ? Infinity : PASSES, combo: 0, top: 0, score: 0, bad: new Set(), raw: '', state: 'wait', t: 0, limit: SPEEDS[save.speed][1]};
-  speed = 14; shards = []; show('play'); hud(); say(`<b>${course ? '復習コース' : STAGES[stage].name}</b>${padOn ? '読みを入れて 決定' : '読みを打って Enter'}`, 'big'); typed();
+  speed = 14; shards = [];
+  for (const id of ['leave', 'quit']) { const t = course ? '一覧へ戻る' : '地図へ戻る'; $(id).innerHTML = `${course ? ICON.back : ICON.map}<span>${t}</span>`; $(id).setAttribute('aria-label', t); }
+  show('play'); hud(); say(`<b>${course ? '復習コース' : STAGES[stage].name}</b>${padOn ? '読みを入れて 決定' : '読みを打って Enter'}`, 'big'); typed();
   const mineRun = run;
   try { await Promise.race([document.fonts.load('900 100px "Noto Sans JP"', run.deck.map(q => q.word).join('')), new Promise(r => setTimeout(r, 2500))]); } catch {}
   if (run === mineRun) { run.state = 'intro'; run.t = 0; }
@@ -472,8 +482,10 @@ $('drive').onclick = () => start(pick); $('toMenu').onclick = menu;
 $('rBtns').onclick = e => { const v = e.target.closest('button')?.dataset.go; if (!v) return;
   if (v === 'map') map(pick); else if (v === 'book') openBook(); else if (v === 'menu') menu();
   else if (v === 'again') ride(words.filter(q => again.includes(q.word))); else start(+v); };
-const halt = () => { if (mode === 'play') { $('quit').innerHTML = run.review ? ICON.back + '一覧に戻る' : ICON.map + '地図に戻る'; show('pause'); $('resume').focus(); } };
-$('stop').onclick = halt; $('resume').onclick = () => { show('play'); document.activeElement?.blur(); }; $('quit').onclick = () => run.review ? openBook() : map(pick);
+const halt = () => { if (mode === 'play') { show('pause'); $('resume').focus(); } };
+const leave = () => run.review ? openBook() : map(pick);
+$('redo').onclick = () => { run.review ? start(null, shuffle([...run.deck])) : start(run.stage); document.activeElement?.blur(); };
+$('stop').onclick = halt; $('resume').onclick = () => { show('play'); document.activeElement?.blur(); }; $('quit').onclick = $('leave').onclick = leave;
 $('pass').onclick = () => { pass(); $('pass').blur(); };
 const mute = () => $('sound').textContent = save.mute ? '音 オフ' : '音 オン';
 $('sound').onclick = () => { save.mute = !save.mute; store(); mute(); wake(); }; mute();
@@ -481,10 +493,11 @@ addEventListener('blur', halt); addEventListener('resize', () => mode === 'map' 
 
 
 addEventListener('keydown', e => {
-  if (mode === 'book' && e.key === 'Escape') return menu();
-  if (mode === 'pause' && e.key === 'Escape') { e.preventDefault(); return $('resume').click(); }
+  const esc = e.key === 'Escape' || e.code === 'Escape';
+  if (mode === 'book' && esc) return menu();
+  if (mode === 'pause' && esc) { e.preventDefault(); return $('resume').click(); }
   if (mode !== 'play' || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (e.key === 'Escape') return halt();
+  if (esc) return halt();
   if (e.key === 'Enter' || e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); if (!e.repeat) submit(); return; }
   if (e.key === 'Backspace' || e.code === 'Backspace') {
     e.preventDefault(); const r = reading(); run.raw = r.rest ? run.raw.slice(0, -1) : run.raw.slice(0, run.raw.length - (r.units.at(-1)?.[1] || 0)); return typed();
